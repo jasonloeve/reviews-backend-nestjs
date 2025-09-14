@@ -1,0 +1,74 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Tenant {
+	id          Int               @id @default(autoincrement())
+	name        String
+	slug        String            @unique
+	apiKeys     ApiKey[]
+	products    Product[]
+	reviews     Review[]
+	identities  ProductIdentity[]
+	createdAt   DateTime          @default(now())
+}
+
+model ApiKey {
+	id        Int      @id @default(autoincrement())
+	tenant    Tenant   @relation(fields: [tenantId], references: [id])
+	tenantId  Int
+	keyHash   String   @unique
+	revoked   Boolean  @default(false)
+	createdAt DateTime @default(now())
+}
+
+model Product {
+	id         Int               @id @default(autoincrement())
+	tenant     Tenant            @relation(fields: [tenantId], references: [id])
+	tenantId   Int
+	title      String
+	handle     String?
+	identities ProductIdentity[]
+	reviews    Review[]
+	createdAt  DateTime          @default(now())
+}
+
+model ProductIdentity {
+	id        Int      @id @default(autoincrement())
+	tenant    Tenant   @relation(fields: [tenantId], references: [id])
+	tenantId  Int
+	product   Product  @relation(fields: [productId], references: [id])
+	productId Int
+	type      String
+	value     String
+
+	@@unique([tenantId, type, value])
+}
+
+model Review {
+	id                   Int      @id @default(autoincrement())
+	tenant               Tenant   @relation(fields: [tenantId], references: [id])
+	tenantId             Int
+	product              Product  @relation(fields: [productId], references: [id])
+	productId            Int
+	rating               Int
+	title                String?
+	body                 String
+	authorName           String?
+	authorEmailHash      String?
+	status               String   @default("pending")
+	syndicatedFromTenant String?
+	createdAt            DateTime @default(now())
+}
